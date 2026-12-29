@@ -1,4 +1,4 @@
-const channelData='https://raw.githubusercontent.com/jm7651/gods_kingdom_church/main/'
+const channelData='https://raw.githubusercontent.com/Mydefinary/gods_kingdom_church/main/'
 const byVideo=new Map()
 for(const b of library)for(const v of b.vids)byVideo.set(v[0],{v,b})
 const latestVideos=()=>[...byVideo.values()].filter(o=>o.v[4]).sort((a,b)=>b.v[4].localeCompare(a.v[4]))

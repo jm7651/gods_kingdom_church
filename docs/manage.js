@@ -1,10 +1,10 @@
 (()=>{
 'use strict'
 const $=s=>document.querySelector(s),form=$('#write'),e=form.elements,state=$('#state'),connect=$('#connect')
-const repo='jm7651/gods_kingdom_church',api='https://api.github.com/repos/'+repo
+const repo='Mydefinary/gods_kingdom_church',api='https://api.github.com/repos/'+repo
 const live='https://raw.githubusercontent.com/'+repo+'/main/docs/'
-const local=['localhost','127.0.0.1'].includes(location.hostname)
-if(self!==top||(!local&&(location.origin!=='https://jm7651.github.io'||!location.pathname.startsWith('/gods_kingdom_church/')))){
+const local=false
+if(self!==top||(!local&&(location.origin!=='https://mydefinary.github.io'||!location.pathname.startsWith('/gods_kingdom_church/')))){
  $('#login').remove();state.textContent='교회 홈페이지의 글 관리 페이지를 새 창에서 열어 주세요.';return
 }
 let token='',posts=[],version='',selected=null,picture='',busy=false,dirty=false
