@@ -82,13 +82,21 @@ function render(){
 function videos(books,query,target){
  const seen=new Set()
  for(const b of books){
-  for(const [id,title,playlist] of b.vids){
+  for(const [id,title,playlist,duration,day,passage] of b.vids){
    const label=title.replace(/^(\d\d)(\d\d)(\d\d)\s*_?/,'20$1.$2.$3 ').replace(/[\[\]]/g,'').replaceAll('_',' ')
-   if(seen.has(id)||query&&![title,label,b.title+label,b.year+b.title].some(x=>clean(x).includes(query)))continue
+   if(seen.has(id)||query&&![day||"",passage||"",title,label,b.title+label,b.year+b.title].some(x=>clean(x).includes(query)))continue
    seen.add(id)
    const a=el('a','',target,'video');a.href='https://www.youtube.com/watch?v='+id+'&list='+(playlist||b.playlist);a.target='_blank';a.rel='noopener'
    const date=label.match(/^20\d\d\.\d\d\.\d\d/)?.[0]
-   el('time',date||b.year,a);el('span',label.slice(date?.length||0).trim(),a);el('b','▶',a)
+   
+   const preview=el('span','',a,'vthumb'),img=el('img','',preview)
+   img.loading='lazy';img.alt='';img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'
+   img.onerror=()=>preview.hidden=true
+   if(duration)el('small',duration,preview)
+   const info=el('span','',a,'vinfo')
+   el('time',day?day.replaceAll('-','.'):date||b.year,info)
+   el('strong',label.slice(date?.length||0).trim()||passage||b.title,info)
+   el('b','▶',a)
   }
  }
  if(!seen.size)el('p','일치하는 설교가 없습니다.',target)
