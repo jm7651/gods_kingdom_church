@@ -16,7 +16,7 @@
  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(program,s)
  }
  shader(gl.VERTEX_SHADER,`attribute vec3 seed;
- uniform float t, wave, scale, sunlight;
+ uniform float t, wave, scale, sunlight, softness;
  uniform highp float axis;
  varying mediump float brightness; varying mediump vec2 uv;
  void main(){
@@ -28,8 +28,8 @@
  float lit=sunlight*exp(-50.*pow(abs(x-axis+.31*(1.-y)),2.));
  x+=.011*lit*sin(t*.65+seed.x*48.);
  gl_Position=vec4(2.*x-1.,2.*y-1.,0.,1.);
- gl_PointSize=scale*(1.5+z*z*1.9+wave*.4+lit*2.4);
- brightness=(.18+.10*sin(t*.47+seed.x*130.)+.08*wave+lit*(.26+.17*sin(t*1.15+seed.y*65.)))*smoothstep(0.,.12,min(y,1.-y));
+ gl_PointSize=scale*(1.5+z*z*1.9+wave*.4+lit*2.4+softness*(5.+4.*z));
+ brightness=(1.-softness*.75)*(.18+.10*sin(t*.47+seed.x*130.)+.08*wave+lit*(.26+.17*sin(t*1.15+seed.y*65.)))*smoothstep(0.,.12,min(y,1.-y));
  }`)
  shader(gl.FRAGMENT_SHADER,`precision mediump float;varying mediump float brightness; varying mediump vec2 uv; uniform highp float t, axis;
  void main(){
@@ -48,7 +48,7 @@
   gl_FragColor=vec4(vec3(1.,.855,.64)*glow,glow);
   return;
  }
- float r=length(gl_PointCoord-.5);float a=brightness*(1.-smoothstep(0.,.5,r));gl_FragColor=vec4(vec3(1.,.98,.93)*a,a);}`)
+ float r=length(gl_PointCoord-.5);float a=brightness*exp(-19.*r*r)*(1.-smoothstep(.34,.5,r));gl_FragColor=vec4(vec3(1.,.98,.93)*a,a);}`)
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return fallback()
  gl.useProgram(program)
@@ -56,7 +56,7 @@
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,-1, 2,0,-1, 0,2,-1, ...Array.from({length:930},()=>Math.random())]),gl.STATIC_DRAW)
  const pos=gl.getAttribLocation(program,'seed')
  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0)
- const [t,wave,scale,axis,sunlight]=['t','wave','scale','axis','sunlight'].map(n=>gl.getUniformLocation(program,n))
+ const [t,wave,scale,axis,sunlight,softness]=['t','wave','scale','axis','sunlight','softness'].map(n=>gl.getUniformLocation(program,n))
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
  const auto=matchMedia('(hover: none), (pointer: coarse)')
  let aim=0,shift=0
@@ -88,8 +88,9 @@
   : .72+.092*Math.sin(sec*.79-.9)
  gl.uniform1f(axis,daylight+shift)
  gl.uniform1f(sunlight,lit?1:0)
+ gl.uniform1f(softness,hero?(canvas.clientWidth<760?1:.87):0)
  if(lit)gl.drawArrays(gl.TRIANGLES,0,3)
- gl.drawArrays(gl.POINTS,3,width<700?110:310)
+ gl.drawArrays(gl.POINTS,3,hero?(canvas.clientWidth<760?55:205):(width<700?110:310))
  }
  function update(){cancelAnimationFrame(frame);if(!reduce.matches&&visible&&!document.hidden)frame=requestAnimationFrame(draw);else gl.clear(gl.COLOR_BUFFER_BIT)}
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()}).observe(canvas)

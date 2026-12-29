@@ -33,9 +33,9 @@ function panel(active,marker=active){
    if(desktop.matches){
     box.animate([{opacity:0,transform:old?'translateX('+dir*24+'px)':'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:300,delay:old?65:30,fill:'backwards',easing})
    }else{
-    box.animate([{height:'0px',opacity:0,paddingBlock:'0px'},{height:box.offsetHeight+'px',opacity:1,paddingBlock:'18px'}],{duration:260,easing})
+    box.animate([{opacity:0,transform:'translateX('+dir*14+'px)'},{opacity:1,transform:'none'}],{duration:260,easing})
    }
-  }else if(btn===old&&!reduced.matches){
+  }else if(btn===old&&desktop.matches&&!reduced.matches){
    const frames=desktop.matches?[{opacity:1,transform:'none'},{opacity:0,transform:active?'translateX('+(-dir*15)+'px)':'translateY(-8px)'}]:[{height:box.offsetHeight+'px',opacity:1},{height:'0px',opacity:0,paddingBlock:'0px'}]
    const anim=box.animate(frames,{duration:desktop.matches?110:210,easing,fill:'forwards'})
    anim.onfinish=()=>{if(current!==btn)box.hidden=true;anim.cancel()}
@@ -50,12 +50,13 @@ menu.onclick=()=>{
  const open=!nav.classList.contains('open')
  closeMenu()
  nav.classList.toggle('open',open);menu.setAttribute('aria-expanded',open)
+ if(open)panel(groups.find(btn=>btn.classList.contains('active')||btn.nextElementSibling.querySelector('[aria-current]'))||groups[0])
  if(open&&!reduced.matches)nav.animate([{opacity:0,transform:'translateY(-9px)'},{opacity:1,transform:'none'}],{duration:240,easing})
 }
 for(const btn of groups){
  btn.setAttribute('aria-controls',btn.nextElementSibling.id)
  btn.onpointerenter=e=>{if(desktop.matches&&e.pointerType==='mouse')panel(btn)}
- btn.onclick=e=>panel(current!==btn||desktop.matches&&e.pointerType==='mouse'?btn:null)
+ btn.onclick=e=>!desktop.matches?panel(btn):panel(current!==btn||desktop.matches&&e.pointerType==='mouse'?btn:null)
  btn.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();panel(btn);btn.nextElementSibling.querySelector('a').focus()}}
  btn.nextElementSibling.onpointerenter=()=>clearTimeout(timer)
 }
@@ -64,7 +65,7 @@ const direct=nav.querySelector(':scope > a')
 direct.onpointerenter=()=>{if(desktop.matches)panel(null,direct)}
 document.addEventListener('click',e=>{if(!e.target.closest('header'))closeMenu()})
 document.addEventListener('focusin',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))closeMenu()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(current){current.focus();panel(null)}else if(nav.classList.contains('open')){closeMenu();menu.focus()}}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!desktop.matches&&nav.classList.contains('open')){closeMenu();menu.focus()}else if(current){current.focus();panel(null)}else if(nav.classList.contains('open')){closeMenu();menu.focus()}}})
 desktop.addEventListener('change',closeMenu)
 window.addEventListener('resize',()=>{if(current&&desktop.matches){place(current);surface.style.height=current.nextElementSibling.offsetHeight+'px'}})
 
