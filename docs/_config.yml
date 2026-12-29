@@ -1,0 +1,7 @@
+# Publish the static website only, excluding the upstream project documents.
+exclude:
+  - "*.md"
+  - adr
+  - kickoff
+  - ops
+  - requests
