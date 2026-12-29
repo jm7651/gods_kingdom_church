@@ -35,7 +35,8 @@ function el(tag,text,parent,cls){
  const a=document.createElement(tag);a.textContent=text;if(cls)a.className=cls;parent.append(a);return a
 }
 const clean=s=>s.replace(/[.\s:~\[\]_-]/g,'')
-let type='전체',topic='',expanded=false
+window.refreshShelf=()=>{render();if(!reader.open)route()};let type='전체',topic='',expanded=false
+function selected(b){return !window.churchYear||window.churchYear==='전체 연도'?b.vids:b.vids.filter(v=>(v[4]?.slice(0,4)||b.year)===window.churchYear)}
 function render(){
  catalog.replaceChildren()
  const query=clean(input.value)
@@ -45,11 +46,15 @@ function render(){
    const btn=el('button',t,tabs);btn.setAttribute('aria-pressed',type===t)
    btn.onclick=()=>{type=t;topic='';expanded=false;render()}
   }
+  const year=el('select','',tabs,'yearpick');year.setAttribute('aria-label','연도별 설교')
+  for(const y of ['전체 연도',...new Set(library.flatMap(b=>b.vids.map(v=>v[4]?.slice(0,4)||b.year)).filter(Boolean).sort().reverse())])el('option',y,year)
+  year.value=window.churchYear||'전체 연도';year.onchange=()=>{window.churchYear=year.value;topic='';render()}
+  const byYear=b=>selected(b).length>0
   const chips=el('div','',catalog,'topics')
   chips.setAttribute('role','group')
   chips.setAttribute('aria-label','성경과 주제 선택')
   const priority=['마태복음','다니엘서','요한일서','골로새서','마가복음','빌립보서','야고보서','로마서','언약','쉬운성경방법론','산상수훈','성례']
-  const available=new Set(library.filter(b=>type==='전체'||b.type===type).map(b=>b.title))
+  const available=new Set(library.filter(byYear).filter(b=>type==='전체'||b.type===type).map(b=>b.title))
   const titles=[...priority.filter(t=>available.has(t)),...[...available].filter(t=>!priority.includes(t))]
   const limit=matchMedia('(max-width:610px)').matches?6:12
   titles.forEach((name,j)=>{
@@ -65,12 +70,12 @@ function render(){
   }
   const shelf=el('div','',catalog,'shelf')
   library.forEach((b,i)=>{
-   if((type!=='전체'&&type!==b.type)||(topic&&topic!==b.title))return
+   if(!byYear(b)||(type!=='전체'&&type!==b.type)||(topic&&topic!==b.title))return
    const a=el('a','',shelf,'volume');a.href='#'+b.id;a.style.backgroundColor=colors[i%colors.length];a.style.color=inks[i%inks.length]
-   el('span',b.year+(b.type===b.title?'':'  ·  '+b.type),a,'edition')
+   el('span',(window.churchYear&&window.churchYear!=='전체 연도'?window.churchYear:b.year)+(b.type===b.title?'':'  ·  '+b.type),a,'edition')
    const title=el('strong',b.title,a);if(b.title.length>5)title.className='long'
    a.insertAdjacentHTML('beforeend',artwork(i))
-   const bottom=el('span',b.vids.length+'편',a,'count');el('span','↗',bottom)
+   const bottom=el('span',selected(b).length+'편',a,'count');el('span','↗',bottom)
   })
   return
  }
@@ -86,7 +91,7 @@ function videos(books,query,target){
    const label=title.replace(/^(\d\d)(\d\d)(\d\d)\s*_?/,'20$1.$2.$3 ').replace(/[\[\]]/g,'').replaceAll('_',' ')
    if(seen.has(id)||query&&![day||"",passage||"",title,label,b.title+label,b.year+b.title].some(x=>clean(x).includes(query)))continue
    seen.add(id)
-   const a=el('a','',target,'video');a.href='https://www.youtube.com/watch?v='+id+'&list='+(playlist||b.playlist);a.target='_blank';a.rel='noopener'
+   const a=el('a','',target,'video');a.href='#watch/'+id;a.onclick=()=>{window.playQueue=books.flatMap(b=>b.vids.map(v=>v[0])).filter(k=>seen.has(k))}
    const date=label.match(/^20\d\d\.\d\d\.\d\d/)?.[0]
    
    const preview=el('span','',a,'vthumb'),img=el('img','',preview)
@@ -146,10 +151,10 @@ function openBook(book,from){
  page.replaceChildren()
  const head=el('div','',page,'contents-title')
  el('h2',book.title,head).id='reader-title'
- el('span',book.vids.length+'편',head)
+ el('span',selected(book).length+'편',head)
  const list=el('div','',page,'reading-list')
  list.tabIndex=0
- videos([book],'',list)
+ videos([{...book,vids:selected(book)}],'',list)
  reader.showModal()
  closeButton.focus({preventScroll:true})
  source.style.visibility='hidden'
@@ -178,7 +183,7 @@ function route(){
  if(reader.open)dismiss()
  if(!book)return
  let link=catalog.querySelector('a[href="#'+book.id+'"]')
- if(!link){type='전체';topic='';input.value='';render();link=catalog.querySelector('a[href="#'+book.id+'"]')}
+ if(!link){window.churchYear='';type='전체';topic='';input.value='';render();link=catalog.querySelector('a[href="#'+book.id+'"]')}
  openBook(book,link)
 }
 input.oninput=render

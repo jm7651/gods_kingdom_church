@@ -1,0 +1,21 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>글 관리 · 주의나라교회</title>
+<style>*{box-sizing:border-box}body{max-width:700px;margin:50px auto;padding:0 20px;color:#242424;font:16px/1.65 system-ui;letter-spacing:-.04em}input,textarea,button,select,a{font:inherit;padding:11px;border-radius:7px;border:1px solid #ddd;background:white;color:inherit}input,textarea,select{display:block;width:100%;margin:6px 0 16px}button,a{cursor:pointer;display:inline-block;font-weight:650;text-decoration:none}button[type=submit]{background:#ffda58;border:none}h1{margin:12px 0}p{color:#565656}hr{margin:30px 0;border:0;border-top:1px solid #ddd}img{display:block;max-width:100%}#list button{margin:3px}#state{font-weight:bold}</style>
+<a href="index.html">← 주의나라교회</a><h1>글 관리</h1>
+<p>공지와 김솔찬 목사님의 칼럼을 작성합니다. 아래에서 파일을 저장한 뒤 교회 GitHub 계정으로 업로드하고 변경 사항을 확정하면 공개됩니다. 공개에 동의한 사진만 사용해 주세요.</p>
+<div id="list"></div><hr>
+<form><label>구분<select name="kind"><option>공지</option><option>칼럼</option></select></label><label>게재일<input name="day" type="date" required></label><label>제목<input name="headline" maxlength="120" required></label><label>본문<textarea name="body" rows="8" required></textarea></label>
+<label>대표 사진<input name="pic" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="preview" alt=""><button type="button" id="remove">사진 빼기</button><hr>
+<button type="submit" disabled>변경 파일 저장</button> <button type="button" id="newpost">새 글</button> <a href="https://github.com/jm7651/gods_kingdom_church/upload/main/docs" target="_blank" rel="noopener">GitHub에 업로드 ↗</a>
+<p id="state" role="status"></p></form>
+<script>
+const f=document.querySelector('form'),e=f.elements,statusBox=document.querySelector('#state'),go=f.querySelector('button[type=submit]'),preview=document.querySelector('#preview')
+let posts=[],id=null,image=''
+function openPost(p){id=p?.id||null;f.reset();e.kind.value=p?.kind||'공지';e.day.value=p?p.date.replaceAll('.','-'):new Date(Date.now()+32400000).toISOString().slice(0,10);e.headline.value=p?.title||'';e.body.value=p?.body||'';image=p?.image||'';preview.src=image;statusBox.textContent=''}
+function list(){const l=document.querySelector('#list');l.replaceChildren();for(const p of [...posts].reverse()){const btn=document.createElement('button');btn.textContent=p.kind+' · '+p.title;btn.onclick=()=>openPost(p);l.append(btn)}}
+openPost()
+fetch('editorial.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{posts=JSON.parse(t.replace(/^window\.editorial=/,''));list();go.disabled=false}).catch(()=>statusBox.textContent='기존 글을 읽을 수 없습니다. 공개 사이트에서 관리 페이지를 열어 주세요.')
+document.querySelector('#newpost').onclick=()=>openPost()
+document.querySelector('#remove').onclick=()=>{image='';preview.removeAttribute('src');e.pic.value=''}
+e.pic.onchange=async()=>{if(!e.pic.files[0])return;go.disabled=true;try{const m=await createImageBitmap(e.pic.files[0]),c=document.createElement('canvas'),s=Math.min(1,1440/Math.max(m.width,m.height));c.width=m.width*s;c.height=m.height*s;c.getContext('2d').drawImage(m,0,0,c.width,c.height);image=c.toDataURL('image/webp',.84);preview.src=image}catch{statusBox.textContent='사진을 불러오지 못했습니다.'}finally{go.disabled=false}}
+f.onsubmit=event=>{event.preventDefault();id=id||Date.now();posts=posts.filter(p=>p.id!==id);posts.push({id,kind:e.kind.value,title:e.headline.value,date:e.day.value.replaceAll('-','.'),body:e.body.value,image});posts.sort((a,b)=>a.date.localeCompare(b.date));list();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.editorial='+JSON.stringify(posts)],{type:'text/javascript'}));a.download='editorial.js';a.click();statusBox.textContent='파일 이름을 editorial.js로 유지하고 GitHub에 이 파일만 올려 주세요. 새로고침하기 전에 저장한 파일로 게시를 마쳐 주세요.'}
+</script></html>
