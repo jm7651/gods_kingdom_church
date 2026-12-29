@@ -1,0 +1,53 @@
+name: Church YouTube feed
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/church-feed.yml']
+permissions:
+  contents: write
+concurrency: church-feed
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read public channel metadata
+        run: |
+          python3 - <<'PY'
+          import urllib.request as u, xml.etree.ElementTree as et, json,re
+          channel='UCFz4Xq4o4MWDXM93TihpBlg'
+          req=u.Request('https://www.youtube.com/feeds/videos.xml?channel_id='+channel,headers={'User-Agent':'Mozilla/5.0'})
+          root=et.fromstring(u.urlopen(req,timeout=35).read(2000000))
+          items=[]
+          for e in root.findall('{*}entry'):
+              if e.findtext('{*}channelId')!=channel: continue
+              video=e.findtext('{*}videoId','')
+              if not re.fullmatch('[a-zA-Z0-9_-]{11}',video): continue
+              items.append(dict(id=video,title=e.findtext('{*}title','')[:180],published=e.findtext('{*}published','')[:10]))
+          if not items: raise ValueError('Channel unavailable')
+          json.dump(items,open('incoming.json','w'))
+          PY
+      - name: Save only new video metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request as u,urllib.error,base64
+          url='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/church-feed.json'
+          headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'}
+          try:
+              current=json.load(u.urlopen(u.Request(url,headers=headers),timeout=20))
+              old=json.loads(base64.b64decode(current['content']))
+          except urllib.error.HTTPError as err:
+              if err.code!=404: raise
+              current,old={},[]
+          items=json.load(open('incoming.json'))
+          ids={x['id'] for x in items}
+          rows=items+[x for x in old if x['id'] not in ids]
+          if rows!=old:
+              body=dict(message='Refresh church video list',branch='main',content=base64.b64encode(json.dumps(rows,ensure_ascii=False).encode()).decode())
+              if current: body['sha']=current['sha']
+              print(u.urlopen(u.Request(url,headers=headers,data=json.dumps(body).encode(),method='PUT'),timeout=30).status)
+          PY
