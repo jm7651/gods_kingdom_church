@@ -468,3 +468,16 @@ html:has(.reader[open]){overflow:hidden}
 }
 @media(max-height:500px) and (max-width:920px){#nav .drop .feature{height:clamp(95px,37dvh,160px);padding:12px 18px}#nav.open{padding-bottom:6px}}
 
+
+#library .filter{align-items:stretch}
+#library .filter input{min-width:0}
+#library .youtube-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;padding:0 18px;min-height:44px;background:#db0016;color:#fff;border-radius:8px;font-weight:650;letter-spacing:-.03em;white-space:nowrap}
+#library .youtube-button svg{width:21px;height:16px;fill:currentColor;stroke:none}
+#library .youtube-button:hover{background:#bd0013}
+#library .youtube-button:focus-visible{outline:2px solid #242424;outline-offset:3px}
+@media(max-width:600px){
+ #library .filter input{flex:1;width:auto;padding-inline:9px}
+ #library .youtube-button{gap:6px;padding:0 12px;font-size:13px}
+ #library .youtube-button svg{width:18px;height:14px}
+}
+@media(max-width:359px){#library .filter input{font-size:12px;padding-inline:5px}#library .youtube-button{padding:0 8px;font-size:12px}}
