@@ -40,9 +40,12 @@ if(one('#latest')){
  one('#latest').innerHTML=rows.map(({v},i)=>'<a href="word.html#watch/'+v[0]+'">'+(i===0?'<img src="https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg" alt="">':'')+(i===0?'<time>최근 영상</time>':'<time>'+v[4].replaceAll('-','.')+'</time>')+'<strong>'+safe(videoName(v))+'</strong><i>▶</i></a>').join('')
  }
  show();fresh.then(show)
+ window.showPosts=()=>{
  one('#columns3').innerHTML=columns.filter(a=>a.kind==="칼럼").slice(0,3).map(a=>'<a href="column.html#1/'+a.id+'"><img loading="lazy" src="'+a.img+'" alt=""><small>'+(a.no?'복음의 눈으로 세상읽기 · '+a.no+'회':'김솔찬 목사')+'</small><strong>'+a.title+'</strong><time>'+a.date+'</time></a>').join('')
  one('#news').innerHTML=columns.filter(a=>a.kind!=="칼럼").slice(0,2).map(a=>'<a href="column.html#0/'+a.id+'"><time>'+a.date+'　'+a.kind+'</time>'+a.title+'</a>').join('')
- Promise.resolve((window.editorial||[]).filter(x=>x.kind==='공지').reverse()).then(items=>{if(items.length)one('#news').innerHTML=items.slice(0,4).map(x=>'<details><summary><time>'+safe(x.date)+'</time>'+safe(x.title)+'</summary>'+(x.image?'<img loading=lazy style="width:100%" src="'+safe(x.image)+'" alt="">':'')+'<p>'+safe(x.body)+'</p></details>').join('')}).catch(()=>{})
+ Promise.resolve((window.editorial||[]).filter(x=>x.kind==='공지').reverse()).then(items=>{if(items.length)one('#news').innerHTML=items.map(x=>'<details'+(new URLSearchParams(location.search).get('post')===String(x.id)?' open':'')+'><summary><time>'+safe(x.date)+'</time>'+safe(x.title)+'</summary>'+(x.image?'<img loading=lazy style="width:100%" src="'+safe(x.image)+'" alt="">':'')+'<p>'+safe(x.body)+'</p></details>').join('');if(location.hash==='#news')one('#news details[open]')?.scrollIntoView({behavior:'instant'})}).catch(()=>{})
+ }
+ showPosts()
  function tick(){let d=new Date(Date.now()+32400000),t=new Date(d);t.setUTCDate(d.getUTCDate()+(7-d.getUTCDay())%7);t.setUTCHours(11,0,0,0);if(t<d)t.setUTCDate(t.getUTCDate()+7)
  let m=Math.ceil((t-d)/60000);one('#sunday').textContent=(t.getUTCMonth()+1)+'월 '+t.getUTCDate()+'일 오전 11시 · '+(m>=1440?Math.floor(m/1440)+'일 ':'')+Math.floor(m%1440/60)+'시간 '+m%60+'분 전'}
  tick();setInterval(tick,60000)
